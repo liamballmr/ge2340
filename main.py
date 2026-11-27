@@ -112,17 +112,17 @@ def retrieve_relevant_context(documents: list[tuple[str, str]],
 
 def create_schema() -> dict:
     return {
-        "type": "object",
+        "type": "OBJECT",
         "properties": {
-            "anxiety_score_100": {"type": "number", "minimum": 0, "maximum": 100},
-            "depression_score_100": {"type": "number", "minimum": 0, "maximum": 100},
-            "high_risk_detected": {"type": "boolean"},
-            "risk_trigger_quotes": {"type": "array", "items": {"type": "string"}},
-            "status_summary": {"type": "string"},
-            "sleep_status": {"type": "string"},
-            "stress_status": {"type": "string"},
-            "emotional_status": {"type": "string"},
-            "self_regulation_advice": {"type": "string"},
+            "anxiety_score_100": {"type": "NUMBER", "minimum": 0, "maximum": 100},
+            "depression_score_100": {"type": "NUMBER", "minimum": 0, "maximum": 100},
+            "high_risk_detected": {"type": "BOOLEAN"},
+            "risk_trigger_quotes": {"type": "ARRAY", "items": {"type": "STRING"}},
+            "status_summary": {"type": "STRING"},
+            "sleep_status": {"type": "STRING"},
+            "stress_status": {"type": "STRING"},
+            "emotional_status": {"type": "STRING"},
+            "self_regulation_advice": {"type": "STRING"},
         },
         "required": [
             "anxiety_score_100",
@@ -135,7 +135,6 @@ def create_schema() -> dict:
             "emotional_status",
             "self_regulation_advice",
         ],
-        "additionalProperties": False,
     }
 
 
@@ -148,7 +147,7 @@ def analyze_with_gemini(subject_id: str, transcript: list[dict],
         )
 
     client = genai.Client(api_key=api_key)
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash ")
     prompt = f"""
 You are a non-clinical student mental-health and sleep check-in assistant.
 Never diagnose a medical condition and never present scores as a clinical diagnosis.
