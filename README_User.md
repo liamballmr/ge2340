@@ -15,6 +15,11 @@ health professional. AI-generated scores and risk assessments may be inaccurate.
 
 ### Before your first session
 
+To use the prebuilt Windows application, no Python installation is required.
+Copy `.env.example` to `.env` beside `StudentMentalHealthCheckin.exe`, add your
+Gemini API key to `.env`, then double-click the executable. Keep the executable
+in a folder where you can write files; assessment logs are saved beside it.
+
 1. Install Python 3.10 or newer.
 2. Open PowerShell in the project folder.
 3. Create the virtual environment and install the project dependencies:
@@ -85,6 +90,11 @@ contact Student Development Services (SDS) at **(852) 3442 8478** or visit the
 專業人士。AI 分數及風險判斷可能不準確。**
 
 ### 首次使用前
+
+如使用預先建立的 Windows 程式，無須安裝 Python。將 `.env.example` 複製為
+`StudentMentalHealthCheckin.exe` 同一資料夾中的 `.env`，填入 Gemini API
+金鑰後即可雙擊執行。請將程式放在可寫入的資料夾；評估日誌會儲存在程式
+旁的 `logs` 資料夾。
 
 1. 安裝 Python 3.10 或更新版本。
 2. 在專案資料夾開啟 PowerShell。

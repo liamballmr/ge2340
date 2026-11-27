@@ -13,17 +13,23 @@ from google import genai
 from google.genai import types
 
 
-BASE_DIR = Path(__file__).resolve().parent
-REFERENCE_DIR = BASE_DIR / "reference"
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+    RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", BASE_DIR))
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+    RESOURCE_DIR = BASE_DIR
+REFERENCE_DIR = RESOURCE_DIR / "reference"
 LOG_DIR = BASE_DIR / "logs"
-QUESTION_FILE = BASE_DIR / "question.md"
+QUESTION_FILE = RESOURCE_DIR / "question.md"
 
 
 def ensure_directories() -> None:
-    REFERENCE_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    (BASE_DIR / "Analysis" / "bin").mkdir(parents=True, exist_ok=True)
-    (BASE_DIR / "Analysis" / "output").mkdir(parents=True, exist_ok=True)
+    if not getattr(sys, "frozen", False):
+        REFERENCE_DIR.mkdir(parents=True, exist_ok=True)
+        (BASE_DIR / "Analysis" / "bin").mkdir(parents=True, exist_ok=True)
+        (BASE_DIR / "Analysis" / "output").mkdir(parents=True, exist_ok=True)
 
 
 def normalize_subject_id(value: str) -> str:
@@ -147,7 +153,7 @@ def analyze_with_gemini(subject_id: str, transcript: list[dict],
         )
 
     client = genai.Client(api_key=api_key)
-    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash ")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
     prompt = f"""
 You are a non-clinical student mental-health and sleep check-in assistant.
 Never diagnose a medical condition and never present scores as a clinical diagnosis.
