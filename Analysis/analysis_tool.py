@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Iterable
 
@@ -12,7 +13,10 @@ import numpy as np
 import seaborn as sns
 
 
-BASE_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
 GROUND_TRUTH_DIR = BASE_DIR / "bin"
 LOG_DIR = PROJECT_DIR / "logs"
