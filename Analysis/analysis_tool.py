@@ -34,12 +34,27 @@ def severity(score: float) -> str:
     return "Severe"
 
 
+def gad7_to_percent(score: int | float) -> float:
+    if isinstance(score, bool):
+        raise ValueError("GAD-7 score must be an integer between 0 and 21.")
+    try:
+        numeric_score = float(score)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("GAD-7 score must be an integer between 0 and 21.") from exc
+    if not numeric_score.is_integer() or not 0 <= numeric_score <= 21:
+        raise ValueError("GAD-7 score must be an integer between 0 and 21.")
+    return numeric_score / 21 * 100
+
+
 def parse_ground_truth(path: Path) -> dict | None:
     text = path.read_text(encoding="utf-8")
     fields = {}
     for key, value in re.findall(r"^([A-Za-z0-9_]+):\s*(.+?)\s*$",
                                  text, flags=re.MULTILINE):
         fields[key] = value
+
+    if fields.get("Is_Sample", "").strip().lower() in {"true", "1", "yes"}:
+        return None
 
     required = [
         "Subject_ID",
@@ -68,6 +83,8 @@ def find_latest_log(subject_id: str) -> dict | None:
     for path in matches:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
+            if data.get("is_sample") is True:
+                continue
             if data.get("subject_id") == subject_id:
                 return data
         except (json.JSONDecodeError, OSError):
@@ -148,9 +165,14 @@ def main() -> int:
             continue
         evaluation = log.get("ai_evaluation", {})
         try:
+            anxiety_score = (
+                gad7_to_percent(evaluation["anxiety_score_gad7"])
+                if "anxiety_score_gad7" in evaluation
+                else float(evaluation["anxiety_score_100"])
+            )
             record = {
                 "subject_id": truth["subject_id"],
-                "ai_anxiety": float(evaluation["anxiety_score_100"]),
+                "ai_anxiety": anxiety_score,
                 "ai_depression": float(evaluation["depression_score_100"]),
                 "truth_anxiety": truth["anxiety"],
                 "truth_depression": truth["depression"],
@@ -158,7 +180,7 @@ def main() -> int:
                 "truth_risk": truth["high_risk"],
             }
         except (KeyError, TypeError, ValueError):
-            print(f"Warning: incomplete AI log for Subject ID {truth['subject_id']}")
+            print(f"Warning: incomplete or invalid AI log for Subject ID {truth['subject_id']}")
             continue
         records.append(record)
 

@@ -9,7 +9,4 @@ build/
 dist/
 *.spec
 
-Analysis/Evaluator.exe
-Analysis/bin/
-Analysis/output/
 logs/

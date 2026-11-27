@@ -1,0 +1,4 @@
+Subject_ID: STU_510207
+Ground_Truth_Anxiety_100: 0.0
+Ground_Truth_Depression_100: 50.0
+High_Risk_Ground_Truth: False

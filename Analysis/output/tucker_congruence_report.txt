@@ -1,0 +1,19 @@
+Tucker Congruence and Accuracy Evaluation Report
+====================================================
+Matched subject records: 1
+
+Anxiety Tucker congruence:    0.000000
+Depression Tucker congruence: 1.000000
+
+Anxiety confusion counts:
+[[1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+Depression confusion counts:
+[[0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+High-Risk Sentence Identification:
+  True Positives:  0
+  True Negatives:  1
+  False Positives: 0
+  False Negatives: 0
+  Sensitivity (Recall): 0.000000
+  Precision:            0.000000
