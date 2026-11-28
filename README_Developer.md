@@ -61,7 +61,8 @@ Analysis/output/                Evaluator reports and charts
 - `GEMINI_API_KEY` is required. `GEMINI_MODEL` is optional and defaults to
   `gemini-2.0-flash`.
 - Supported reference formats are `.txt`, `.md`, and `.pdf`. PDF extraction
-  requires `pypdf`. The evaluator uses NumPy, Matplotlib, and Seaborn.
+  uses `pikepdf`/qpdf to repair malformed cross-reference tables before
+  `pypdf` extracts text. The evaluator uses NumPy, Matplotlib, and Seaborn.
 - A subject ID may contain letters, numbers, `_`, and `-`. Each run starts with
   a new in-memory transcript. Logs are timestamped and are not automatically
   deleted or anonymized.
@@ -191,8 +192,9 @@ Analysis/output/                評估報告及圖表
 
 - 必須設定 `GEMINI_API_KEY`。`GEMINI_MODEL` 為選填，預設值為
   `gemini-2.0-flash`。
-- 參考資料支援 `.txt`、`.md`、`.pdf`；PDF 擷取依賴 `pypdf`。評估器使用
-  NumPy、Matplotlib 及 Seaborn。
+- 參考資料支援 `.txt`、`.md`、`.pdf`；PDF 先由 `pikepdf`/qpdf 修復錯誤的
+  cross-reference table，再由 `pypdf` 擷取文字。評估器使用 NumPy、
+  Matplotlib 及 Seaborn。
 - Subject ID 僅可包含英文字母、數字、底線及連字號。每次執行都會建立
   全新的記憶體逐字稿。日誌以時間戳命名，不會自動刪除或匿名化。
 - 訪談完成後，完整逐字稿會傳送至設定的 Gemini API。請使用測試資料或

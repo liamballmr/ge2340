@@ -5,12 +5,14 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
 from typing import Iterable
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+import pikepdf
 
 
 if getattr(sys, "frozen", False):
@@ -72,7 +74,21 @@ def read_reference_documents() -> list[tuple[str, str]]:
             elif path.suffix.lower() == ".pdf":
                 try:
                     from pypdf import PdfReader
-                    reader = PdfReader(str(path))
+
+                    repaired_pdf = BytesIO()
+                    try:
+                        with pikepdf.open(path, attempt_recovery=True) as pdf:
+                            pdf.save(repaired_pdf)
+                    except pikepdf.PdfError as exc:
+                        print(
+                            f"Warning: qpdf could not repair {path.name}; "
+                            f"trying direct text extraction: {exc}"
+                        )
+                        reader = PdfReader(str(path))
+                    else:
+                        repaired_pdf.seek(0)
+                        reader = PdfReader(repaired_pdf)
+
                     pages = [page.extract_text() or "" for page in reader.pages]
                     documents.append((path.name, "\n".join(pages)))
                 except Exception as exc:
