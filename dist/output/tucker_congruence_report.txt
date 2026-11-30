@@ -1,0 +1,6 @@
+Tucker Congruence and Accuracy Evaluation Report
+====================================================
+Matched subject records: 0
+
+No matched records were found.
+Add {Subject_ID}.txt files to Analysis/bin and matching JSON logs to logs/.

@@ -1,8 +1,8 @@
 # Copy this file, replace the values, and rename it to {Subject_ID}.txt.
 # Set Is_Sample to False in the copied file for it to be included in analysis.
-# Full mark of Ground_Truth_Anxiety_100 is 21
+# Anxiety score uses the GAD-7 scale (full mark: 21).
 Is_Sample: True
 Subject_ID: REPLACE_WITH_SUBJECT_ID
-Ground_Truth_Anxiety_100: 0.0
+Ground_Truth_Anxiety_GAD7: 0
 Ground_Truth_Depression_100: 0.0
 High_Risk_Ground_Truth: False

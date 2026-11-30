@@ -136,7 +136,11 @@ def create_schema() -> dict:
     return {
         "type": "OBJECT",
         "properties": {
-            "anxiety_score_100": {"type": "NUMBER", "minimum": 0, "maximum": 100},
+            "anxiety_score_gad7": {
+                "type": "INTEGER",
+                "minimum": 0,
+                "maximum": 21,
+            },
             "depression_score_100": {"type": "NUMBER", "minimum": 0, "maximum": 100},
             "high_risk_detected": {"type": "BOOLEAN"},
             "risk_trigger_quotes": {"type": "ARRAY", "items": {"type": "STRING"}},
@@ -147,7 +151,7 @@ def create_schema() -> dict:
             "self_regulation_advice": {"type": "STRING"},
         },
         "required": [
-            "anxiety_score_100",
+            "anxiety_score_gad7",
             "depression_score_100",
             "high_risk_detected",
             "risk_trigger_quotes",
@@ -174,7 +178,8 @@ def analyze_with_gemini(subject_id: str, transcript: list[dict],
 You are a non-clinical student mental-health and sleep check-in assistant.
 Never diagnose a medical condition and never present scores as a clinical diagnosis.
 Map the transcript to GAD-7-like anxiety dimensions and Zung SDS-like depression
-dimensions on continuous 0-100 scales. This is a 100-point estimate, not diagnosis.
+dimensions. Estimate anxiety as an integer from 0 to 21, using the GAD-7 range.
+Estimate depression on a 0-100 scale. These are non-clinical estimates, not diagnoses.
 
 Analyze only this Subject ID: {subject_id}.
 Do not retain or refer to information from any other subject.
@@ -205,6 +210,14 @@ INTERVIEW TRANSCRIPT:
     if response.text is None:
         raise RuntimeError("Gemini returned no text for the evaluation.")
     result = json.loads(response.text)
+    anxiety_score = result.get("anxiety_score_gad7")
+    if (isinstance(anxiety_score, bool)
+            or not isinstance(anxiety_score, int)
+            or not 0 <= anxiety_score <= 21):
+        raise RuntimeError(
+            "Gemini returned an invalid GAD-7 anxiety score "
+            "(expected an integer from 0 to 21)."
+        )
     return result
 
 
@@ -226,7 +239,7 @@ def print_evaluation(evaluation: dict) -> None:
     print("\n" + "=" * 72)
     print("NON-CLINICAL STATUS FEEDBACK")
     print("=" * 72)
-    print(f"Anxiety estimate (0-100): {float(evaluation['anxiety_score_100']):.1f}")
+    print(f"Anxiety estimate (GAD-7-like, 0-21): {evaluation['anxiety_score_gad7']}")
     print(f"Depression estimate (0-100): {float(evaluation['depression_score_100']):.1f}")
     print("\nStatus summary:")
     print(evaluation["status_summary"])

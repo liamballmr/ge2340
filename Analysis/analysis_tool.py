@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 import matplotlib
 matplotlib.use("Agg")
@@ -22,6 +22,8 @@ GROUND_TRUTH_DIR = BASE_DIR / "bin"
 LOG_DIR = PROJECT_DIR / "logs"
 OUTPUT_DIR = BASE_DIR / "output"
 SEVERITY_LABELS = ["Normal", "Mild", "Moderate", "Severe"]
+GAD7_MAX_SCORE = 21
+DEPRESSION_MAX_SCORE = 100
 
 
 def severity(score: float) -> str:
@@ -34,16 +36,26 @@ def severity(score: float) -> str:
     return "Severe"
 
 
-def gad7_to_percent(score: int | float) -> float:
+def validate_gad7_score(score: int | float) -> float:
     if isinstance(score, bool):
         raise ValueError("GAD-7 score must be an integer between 0 and 21.")
     try:
         numeric_score = float(score)
     except (TypeError, ValueError) as exc:
         raise ValueError("GAD-7 score must be an integer between 0 and 21.") from exc
-    if not numeric_score.is_integer() or not 0 <= numeric_score <= 21:
+    if not numeric_score.is_integer() or not 0 <= numeric_score <= GAD7_MAX_SCORE:
         raise ValueError("GAD-7 score must be an integer between 0 and 21.")
-    return numeric_score / 21 * 100
+    return numeric_score
+
+
+def gad7_severity(score: float) -> str:
+    if score <= 4:
+        return "Normal"
+    if score <= 9:
+        return "Mild"
+    if score <= 14:
+        return "Moderate"
+    return "Severe"
 
 
 def parse_ground_truth(path: Path) -> dict | None:
@@ -56,9 +68,14 @@ def parse_ground_truth(path: Path) -> dict | None:
     if fields.get("Is_Sample", "").strip().lower() in {"true", "1", "yes"}:
         return None
 
+    anxiety_key = (
+        "Ground_Truth_Anxiety_GAD7"
+        if "Ground_Truth_Anxiety_GAD7" in fields
+        else "Ground_Truth_Anxiety_100"
+    )
     required = [
         "Subject_ID",
-        "Ground_Truth_Anxiety_100",
+        anxiety_key,
         "Ground_Truth_Depression_100",
         "High_Risk_Ground_Truth",
     ]
@@ -68,28 +85,61 @@ def parse_ground_truth(path: Path) -> dict | None:
     try:
         return {
             "subject_id": fields["Subject_ID"].strip(),
-            "anxiety": float(fields["Ground_Truth_Anxiety_100"]),
+            "anxiety": validate_gad7_score(fields[anxiety_key]),
             "depression": float(fields["Ground_Truth_Depression_100"]),
             "high_risk": fields["High_Risk_Ground_Truth"].strip().lower()
                          in {"true", "1", "yes"},
         }
     except ValueError:
-        print(f"Warning: skipped file with invalid numeric score: {path.name}")
+        print(f"Warning: skipped file with invalid score: {path.name}")
         return None
 
 
 def find_latest_log(subject_id: str) -> dict | None:
-    matches = sorted(LOG_DIR.glob(f"{subject_id}_*.json"), reverse=True)
-    for path in matches:
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if data.get("is_sample") is True:
+    equivalent_id = subject_id.replace("_", "-")
+    exact_matches = []
+    equivalent_matches = []
+    equivalent_subject_ids = set()
+    log_dirs = dict.fromkeys((LOG_DIR, PROJECT_DIR / "dist" / "logs"))
+    for log_dir in log_dirs:
+        for path in log_dir.glob("*.json"):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if data.get("is_sample") is True:
+                    continue
+                log_subject_id = data.get("subject_id")
+                if not isinstance(log_subject_id, str):
+                    continue
+                if log_subject_id == subject_id:
+                    exact_matches.append((path, data))
+                elif log_subject_id.replace("_", "-") == equivalent_id:
+                    equivalent_matches.append((path, data))
+                    equivalent_subject_ids.add(log_subject_id)
+            except (json.JSONDecodeError, OSError):
                 continue
-            if data.get("subject_id") == subject_id:
-                return data
-        except (json.JSONDecodeError, OSError):
-            continue
-    return None
+
+    if exact_matches:
+        matches = exact_matches
+    elif len(equivalent_subject_ids) > 1:
+        print(
+            f"Warning: ambiguous log IDs for Subject ID {subject_id}; "
+            "matching IDs differ by underscores and hyphens."
+        )
+        return None
+    else:
+        matches = equivalent_matches
+
+    if not matches:
+        return None
+    return max(
+        matches,
+        key=lambda match: (
+            match[1].get("timestamp", "")
+            if isinstance(match[1].get("timestamp"), str)
+            else "",
+            match[0].name,
+        ),
+    )[1]
 
 
 def tucker_congruence(left: Iterable[float], right: Iterable[float]) -> float:
@@ -102,11 +152,14 @@ def tucker_congruence(left: Iterable[float], right: Iterable[float]) -> float:
 
 
 def plot_confusion(predicted: list[float], truth: list[float],
-                   title: str, output_path: Path) -> np.ndarray:
+                   title: str, output_path: Path,
+                   severity_classifier: Callable[[float], str] = severity
+                   ) -> np.ndarray:
     matrix = np.zeros((4, 4), dtype=int)
     label_index = {label: index for index, label in enumerate(SEVERITY_LABELS)}
     for pred, actual in zip(predicted, truth):
-        matrix[label_index[severity(actual)], label_index[severity(pred)]] += 1
+        matrix[label_index[severity_classifier(actual)],
+               label_index[severity_classifier(pred)]] += 1
 
     annotations = np.empty_like(matrix, dtype=object)
     total = max(matrix.sum(), 1)
@@ -149,6 +202,14 @@ def cosine_matrix(ai_vectors: np.ndarray, truth_vectors: np.ndarray) -> np.ndarr
     return ai_normalized @ truth_normalized.T
 
 
+def comparison_vectors(anxiety_scores: list[float],
+                       depression_scores: list[float]) -> np.ndarray:
+    return np.column_stack((
+        np.asarray(anxiety_scores) / GAD7_MAX_SCORE,
+        np.asarray(depression_scores) / DEPRESSION_MAX_SCORE,
+    ))
+
+
 def main() -> int:
     GROUND_TRUTH_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -161,15 +222,24 @@ def main() -> int:
             continue
         log = find_latest_log(truth["subject_id"])
         if log is None:
-            print(f"Warning: no log found for Subject ID {truth['subject_id']}")
+            print(
+                f"Warning: no unambiguous log found for Subject ID "
+                f"{truth['subject_id']}"
+            )
             continue
         evaluation = log.get("ai_evaluation", {})
-        try:
-            anxiety_score = (
-                gad7_to_percent(evaluation["anxiety_score_gad7"])
-                if "anxiety_score_gad7" in evaluation
-                else float(evaluation["anxiety_score_100"])
+        if (
+            isinstance(evaluation, dict)
+            and "anxiety_score_gad7" not in evaluation
+        ):
+            print(
+                f"Warning: skipped legacy 0-100 anxiety log for Subject ID "
+                f"{truth['subject_id']}; anxiety_score_gad7 is required."
             )
+            continue
+        try:
+            anxiety_score = validate_gad7_score(
+                evaluation["anxiety_score_gad7"])
             record = {
                 "subject_id": truth["subject_id"],
                 "ai_anxiety": anxiety_score,
@@ -229,8 +299,8 @@ def main() -> int:
         "",
     ])
 
-    ai_vectors = np.column_stack((ai_anxiety, ai_depression))
-    truth_vectors = np.column_stack((truth_anxiety, truth_depression))
+    ai_vectors = comparison_vectors(ai_anxiety, ai_depression)
+    truth_vectors = comparison_vectors(truth_anxiety, truth_depression)
     similarity = cosine_matrix(ai_vectors, truth_vectors)
     plt.figure(figsize=(max(7, len(subject_ids) * 0.7),
                         max(6, len(subject_ids) * 0.65)))
@@ -246,7 +316,8 @@ def main() -> int:
 
     anxiety_matrix = plot_confusion(
         ai_anxiety, truth_anxiety, "Anxiety Severity Confusion",
-        OUTPUT_DIR / "anxiety_confusion_heatmap.png")
+        OUTPUT_DIR / "anxiety_confusion_heatmap.png",
+        severity_classifier=gad7_severity)
     depression_matrix = plot_confusion(
         ai_depression, truth_depression, "Depression Severity Confusion",
         OUTPUT_DIR / "confusion_heatmap.png")

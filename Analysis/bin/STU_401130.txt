@@ -1,0 +1,5 @@
+Is_Sample: False
+Subject_ID: STU_401130
+Ground_Truth_Anxiety_100: 18.0
+Ground_Truth_Depression_100: 76.0
+High_Risk_Ground_Truth: False

@@ -79,13 +79,22 @@ Create `Analysis/bin/{Subject_ID}.txt` for each ground-truth subject:
 
 ```text
 Subject_ID: STU_2026_001
-Ground_Truth_Anxiety_100: 66.7
+Ground_Truth_Anxiety_GAD7: 14
 Ground_Truth_Depression_100: 70.0
 High_Risk_Ground_Truth: False
 ```
 
-The subject ID must match a corresponding `subject_id` in a JSON file in `logs/`.
-The evaluator uses the latest matching log for each subject.
+Anxiety scores use the integer GAD-7 range 0–21. Existing files using the
+`Ground_Truth_Anxiety_100` key are still read as raw GAD-7 scores. The matching
+AI log must include `ai_evaluation.anxiety_score_gad7` in the same range; the
+evaluator does not convert 0–21 scores to 0–100 or use `anxiety_score_100`.
+
+The subject ID should match a corresponding `subject_id` in a JSON file in
+`logs/` or `dist/logs/`. The evaluator searches both the project logs folder
+and the folder beside the packaged check-in executable. As a convenience,
+underscores and hyphens are treated as equivalent when there is no exact match;
+if that identifies multiple distinct IDs, the evaluator skips the subject as
+ambiguous. The evaluator uses the latest matching log for each subject.
 
 Run the Python evaluator:
 
@@ -98,13 +107,15 @@ Outputs are written to `Analysis/output/`:
 - `tucker_congruence_report.txt` — Tucker congruence and high-risk precision /
   sensitivity.
 - `cosine_similarity_matrix.png` — pairwise cosine similarities between the
-  subjects' AI vectors and ground-truth vectors.
+  subjects' AI vectors and ground-truth vectors, with each score normalized to
+  its scale maximum before comparing anxiety and depression together.
 - `anxiety_confusion_heatmap.png` — anxiety severity counts and percentages.
 - `confusion_heatmap.png` — depression severity counts and percentages.
 
-Severity bands are Normal (0–49), Mild (50–59), Moderate (60–69), and Severe
-(70–100). These are the evaluator's configured comparison bands and must not be
-interpreted as a diagnosis.
+Anxiety severity bands follow GAD-7: Normal (0–4), Mild (5–9), Moderate
+(10–14), and Severe (15–21). Depression severity bands are Normal (0–49), Mild
+(50–59), Moderate (60–69), and Severe (70–100). These are the evaluator's
+configured comparison bands and must not be interpreted as a diagnosis.
 
 ### Build the Windows evaluator executable
 
@@ -210,13 +221,20 @@ Analysis/output/                評估報告及圖表
 
 ```text
 Subject_ID: STU_2026_001
-Ground_Truth_Anxiety_100: 66.7
+Ground_Truth_Anxiety_GAD7: 14
 Ground_Truth_Depression_100: 70.0
 High_Risk_Ground_Truth: False
 ```
 
-Subject ID 必須與 `logs/` 中某個 JSON 檔案的 `subject_id` 相同。評估器
-會使用每位受試者最新的相符日誌。
+焦慮分數使用 GAD-7 的整數範圍 0–21。為相容舊資料，評估器仍會讀取
+`Ground_Truth_Anxiety_100` 欄位，但欄位值也會直接視為 GAD-7 分數。
+相符的 AI 日誌必須包含範圍相同的 `ai_evaluation.anxiety_score_gad7`；
+評估器不會將 0–21 換算為 0–100，也不會使用 `anxiety_score_100`。
+
+Subject ID 應與 `logs/` 或 `dist/logs/` 中某個 JSON 檔案的 `subject_id`
+相同。評估器會同時搜尋專案日誌資料夾與打包版主程式旁的日誌資料夾。若
+沒有完全相符的 ID，底線與連字號會視為相同；若因此找到多個不同 ID，評估器
+會略過該受試者以避免配對錯誤。評估器會使用每位受試者最新的相符日誌。
 
 執行 Python 評估器：
 
@@ -229,12 +247,14 @@ Subject ID 必須與 `logs/` 中某個 JSON 檔案的 `subject_id` 相同。評�
 - `tucker_congruence_report.txt`：Tucker 一致性及高風險辨識的精確率／
   敏感度。
 - `cosine_similarity_matrix.png`：受試者 AI 向量與 Ground Truth 向量的
-  成對餘弦相似度。
+  成對餘弦相似度；比較焦慮與抑鬱時，兩種分數會先各自依滿分正規化。
 - `anxiety_confusion_heatmap.png`：焦慮嚴重程度數量及百分比熱圖。
 - `confusion_heatmap.png`：抑鬱嚴重程度數量及百分比熱圖。
 
-嚴重程度區間為 Normal（0–49）、Mild（50–59）、Moderate（60–69）及
-Severe（70–100）。這些僅為評估器設定的比較區間，不代表臨床診斷。
+焦慮嚴重程度依 GAD-7 區間判定：Normal（0–4）、Mild（5–9）、Moderate
+（10–14）及 Severe（15–21）。抑鬱嚴重程度區間為 Normal（0–49）、
+Mild（50–59）、Moderate（60–69）及 Severe（70–100）。這些僅為評估器
+設定的比較區間，不代表臨床診斷。
 
 ### 建置 Windows 評估器執行檔
 

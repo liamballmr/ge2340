@@ -53,8 +53,9 @@ analysis.
 
 After the interview, the program displays estimated anxiety and depression
 scores, a status summary, sleep/stress/emotional notes, and self-regulation
-suggestions. The score estimates are not equivalent to a completed clinical
-questionnaire.
+suggestions. The GAD-7-like anxiety estimate is reported on a 0–21 scale; the
+depression estimate remains on a 0–100 scale. Neither score is equivalent to a
+completed clinical questionnaire.
 
 ### Your data and privacy
 
@@ -127,7 +128,8 @@ contact Student Development Services (SDS) at **(852) 3442 8478** or visit the
 10 題，才顯示分析。
 
 訪談完成後，程式會顯示焦慮及抑鬱估計分數、狀態摘要、睡眠／壓力／情緒
-分析，以及自我調節建議。估計分數並不等同完成正式臨床量表。
+分析，以及自我調節建議。GAD-7 類焦慮估計使用 0–21 分；抑鬱估計仍使用
+0–100 分。兩者均不等同完成正式臨床量表。
 
 ### 個人資料與私隱
 
